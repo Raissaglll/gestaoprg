@@ -1,0 +1,70 @@
+import { useState, useMemo } from "react";
+import { Sprout } from "lucide-react";
+import { FileUpload } from "@/components/harvest/FileUpload";
+import { KPICards } from "@/components/harvest/KPICards";
+import { HarvestFilters } from "@/components/harvest/HarvestFilters";
+import { ProductionChart } from "@/components/harvest/ProductionChart";
+import { ProductivityChart } from "@/components/harvest/ProductivityChart";
+import { ProductionTable } from "@/components/harvest/ProductionTable";
+import type { HarvestRecord, Filters } from "@/types/harvest";
+
+const defaultFilters: Filters = { fazenda: "", talhao: "", variedade: "", dateRange: {} };
+
+export default function Index() {
+  const [rawData, setRawData] = useState<HarvestRecord[]>([]);
+  const [filters, setFilters] = useState<Filters>(defaultFilters);
+
+  const filtered = useMemo(() => {
+    return rawData.filter((r) => {
+      if (filters.fazenda && r.Fazenda !== filters.fazenda) return false;
+      if (filters.talhao && r.DescTalhao !== filters.talhao) return false;
+      if (filters.variedade && r.DescVariedade !== filters.variedade) return false;
+      return true;
+    });
+  }, [rawData, filters]);
+
+  const hasData = rawData.length > 0;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b bg-card">
+        <div className="container flex items-center gap-3 py-4">
+          <div className="rounded-lg bg-primary/10 p-2">
+            <Sprout className="h-6 w-6 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-lg font-bold text-foreground">Painel de Colheita</h1>
+            <p className="text-xs text-muted-foreground">Acompanhamento de produtividade agrícola</p>
+          </div>
+        </div>
+      </header>
+
+      <main className="container py-6 space-y-6">
+        {!hasData && <FileUpload onDataLoaded={setRawData} />}
+
+        {hasData && (
+          <>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <HarvestFilters data={rawData} filters={filters} onChange={setFilters} />
+              <button
+                onClick={() => setRawData([])}
+                className="text-xs text-muted-foreground underline hover:text-foreground"
+              >
+                Carregar outro arquivo
+              </button>
+            </div>
+
+            <KPICards data={filtered} />
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <ProductionChart data={filtered} />
+              <ProductivityChart data={filtered} />
+            </div>
+            <ProductionTable data={filtered} />
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
